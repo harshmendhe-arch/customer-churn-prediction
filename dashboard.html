@@ -1,0 +1,1123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Churn Prediction Dashboard</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#0f1b33cc;
+      --panelSolid:#0f1b33;
+      --card:#101f3ecc;
+      --stroke:#24365f;
+      --stroke2:#2f4a86;
+      --text:#eaf0ff;
+      --muted:#a9b7da;
+      --faint:#7e93c8;
+      --primary:#6ea8ff;
+      --primary2:#8b5cf6;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --shadow2: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --radius2: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+      --ease: cubic-bezier(.2,.8,.2,1);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% 10%, rgba(110,168,255,.18), transparent 60%),
+        radial-gradient(900px 500px at 90% 20%, rgba(139,92,246,.16), transparent 55%),
+        radial-gradient(700px 500px at 50% 90%, rgba(34,197,94,.10), transparent 60%),
+        linear-gradient(180deg, #070c16, #0a1230 55%, #070c16);
+      overflow-x:hidden;
+    }
+
+    /* Top nav */
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:20;
+      backdrop-filter: blur(14px);
+      background: linear-gradient(180deg, rgba(11,18,32,.88), rgba(11,18,32,.55));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .topbar .inner{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 16px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      min-width: 240px;
+    }
+    .logo{
+      width: 42px; height:42px;
+      border-radius: 14px;
+      background:
+        radial-gradient(12px 12px at 30% 30%, rgba(255,255,255,.9), rgba(255,255,255,0) 55%),
+        linear-gradient(135deg, rgba(110,168,255,.95), rgba(139,92,246,.85));
+      box-shadow: 0 16px 40px rgba(110,168,255,.18);
+      border:1px solid rgba(255,255,255,.14);
+      position:relative;
+      overflow:hidden;
+    }
+    .logo:after{
+      content:"";
+      position:absolute;
+      inset:-20%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+      transform: translateX(-60%) rotate(20deg);
+      animation: sheen 4.6s var(--ease) infinite;
+    }
+    @keyframes sheen{
+      0%{ transform: translateX(-70%) rotate(20deg); opacity:.0; }
+      18%{ opacity:.35; }
+      45%{ transform: translateX(70%) rotate(20deg); opacity:0; }
+      100%{ transform: translateX(70%) rotate(20deg); opacity:0; }
+    }
+
+    .brand h1{
+      margin:0;
+      font-size: 15px;
+      letter-spacing:.2px;
+      line-height:1.2;
+    }
+    .brand .sub{
+      margin-top:3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .top-actions{
+      display:flex;
+      align-items:center;
+      justify-content:flex-end;
+      gap:10px;
+      width:100%;
+    }
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(15,27,51,.55);
+      padding: 8px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .chip b{ color: var(--text); font-weight: 600; }
+    .dot{
+      width:9px; height:9px; border-radius:50%;
+      background: var(--good);
+      box-shadow: 0 0 0 3px rgba(34,197,94,.18);
+    }
+
+    .btn{
+      appearance:none;
+      border:none;
+      cursor:pointer;
+      border-radius: 999px;
+      padding: 10px 12px;
+      font-weight: 650;
+      letter-spacing:.2px;
+      color: var(--text);
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      transition: transform .12s var(--ease), background .15s var(--ease), border-color .15s var(--ease);
+      display:inline-flex;
+      align-items:center;
+      gap: 10px;
+      user-select:none;
+    }
+    .btn:hover{ background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.16); transform: translateY(-1px); }
+    .btn:active{ transform: translateY(0); }
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(110,168,255,.95), rgba(139,92,246,.92));
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: 0 18px 50px rgba(139,92,246,.15);
+    }
+    .btn.primary:hover{ filter: brightness(1.05); }
+    .btn.ghost{ background: transparent; }
+    .btn .icon{
+      width: 18px; height:18px;
+      display:inline-grid;
+      place-items:center;
+      border-radius: 6px;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.10);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: rgba(255,255,255,.85);
+    }
+
+    /* Layout */
+    .wrap{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 18px 40px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 420px 1fr;
+      gap: 18px;
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .grid{ grid-template-columns: 1fr; }
+      .brand{ min-width: unset; }
+      .top-actions{ width:auto; }
+    }
+
+    .panel{
+      background: var(--panel);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow2);
+      overflow:hidden;
+    }
+    .panel-header{
+      padding: 16px 16px 14px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .panel-header h2{
+      margin:0;
+      font-size: 14px;
+      letter-spacing:.2px;
+    }
+    .panel-header p{
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .panel-body{ padding: 16px; }
+
+    .cards{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+    }
+    .card{
+      grid-column: span 6;
+      background: rgba(16,31,62,.55);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius2);
+      padding: 14px;
+      box-shadow: 0 14px 40px rgba(0,0,0,.25);
+      position:relative;
+      overflow:hidden;
+    }
+    .card.wide{ grid-column: span 12; }
+    @media (max-width: 980px){
+      .card{ grid-column: span 12; }
+    }
+    .card .label{
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .card .value{
+      margin-top: 8px;
+      font-size: 26px;
+      font-weight: 750;
+      letter-spacing: .2px;
+    }
+    .card .hint{
+      margin-top: 10px;
+      color: var(--faint);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    /* Form */
+    form{ display:flex; flex-direction:column; gap:12px; }
+    .field-row{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 540px){
+      .field-row{ grid-template-columns: 1fr; }
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap: 7px;
+    }
+    .field label{
+      font-size: 12px;
+      color: var(--muted);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .field label .mini{
+      font-family: var(--mono);
+      font-size: 11px;
+      color: rgba(169,183,218,.85);
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04);
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+    .control{
+      width:100%;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(8,14,28,.55);
+      color: var(--text);
+      padding: 11px 12px;
+      outline: none;
+      transition: border-color .15s var(--ease), transform .15s var(--ease), background .15s var(--ease);
+    }
+    .control:focus{
+      border-color: rgba(110,168,255,.55);
+      box-shadow: 0 0 0 4px rgba(110,168,255,.12);
+      background: rgba(8,14,28,.70);
+    }
+    .range-wrap{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+    }
+    input[type="range"].control{
+      padding: 10px;
+      height: 44px;
+      accent-color: var(--primary);
+    }
+    .range-pill{
+      min-width: 84px;
+      text-align:center;
+      padding: 10px 10px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(8,14,28,.55);
+      font-family: var(--mono);
+      color: rgba(255,255,255,.9);
+    }
+
+    .form-actions{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      margin-top: 4px;
+    }
+
+    /* Result gauge */
+    .gauge{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 14px;
+      padding: 14px;
+      border-radius: var(--radius2);
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(8,14,28,.35);
+    }
+    .meter{
+      flex:1;
+      height: 12px;
+      background: rgba(255,255,255,.08);
+      border-radius: 999px;
+      overflow:hidden;
+      position:relative;
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .meter > .fill{
+      height:100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--good), var(--warn), var(--bad));
+      transition: width .45s var(--ease);
+    }
+    .risk-badge{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      padding: 10px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      font-weight: 700;
+      letter-spacing:.2px;
+      white-space: nowrap;
+      min-width: 150px;
+      justify-content:center;
+    }
+    .risk-badge .pill{
+      width:10px; height:10px; border-radius:50%;
+      background: var(--good);
+      box-shadow: 0 0 0 3px rgba(34,197,94,.16);
+    }
+
+    .two-col{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 980px){ .two-col{ grid-template-columns: 1fr; } }
+
+    .list{
+      margin:0;
+      padding:0;
+      list-style:none;
+      display:flex;
+      flex-direction:column;
+      gap: 8px;
+    }
+    .li{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+    }
+    .li .k{
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .li .v{
+      font-family: var(--mono);
+      color: rgba(255,255,255,.92);
+      font-size: 12px;
+    }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 18px;
+      z-index: 30;
+      width: min(720px, calc(100% - 24px));
+      padding: 12px 14px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(15,27,51,.88);
+      box-shadow: var(--shadow);
+      display:none;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+    }
+    .toast.show{ display:flex; animation: pop .18s var(--ease) both; }
+    @keyframes pop{
+      from{ transform: translateX(-50%) translateY(8px); opacity: 0; }
+      to{ transform: translateX(-50%) translateY(0); opacity: 1; }
+    }
+    .toast .msg{
+      color: var(--muted);
+      font-size: 12px;
+      line-height:1.35;
+    }
+    .kbd{
+      font-family: var(--mono);
+      font-size: 11px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      padding: 2px 6px;
+      border-radius: 8px;
+      color: rgba(255,255,255,.86);
+      white-space: nowrap;
+    }
+
+    .small{
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .divider{
+      height:1px;
+      background: rgba(255,255,255,.08);
+      margin: 14px 0;
+    }
+
+    /* Subtle animated background particles */
+    .bg-orb{
+      position: fixed;
+      inset:auto;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      filter: blur(45px);
+      opacity: .12;
+      pointer-events:none;
+      z-index: 0;
+      animation: float 8s var(--ease) infinite alternate;
+    }
+    .orb1{ left:-180px; top: 120px; background: #6ea8ff; }
+    .orb2{ right:-220px; top: 240px; background: #8b5cf6; animation-duration: 10s; }
+    .orb3{ left: 20%; bottom:-280px; background: #22c55e; animation-duration: 12s; }
+    @keyframes float{
+      from{ transform: translateY(0) translateX(0); }
+      to{ transform: translateY(-22px) translateX(18px); }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+  <div class="bg-orb orb3"></div>
+
+  <header class="topbar">
+    <div class="inner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Churn Prediction</h1>
+          <div class="sub">Marketing-focused risk scoring • Demo UI (client-side)</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="chip" title="This is a demo scoring function in the browser">
+          <span class="dot"></span>
+          <span>Model: <b>Demo</b></span>
+        </div>
+        <button class="btn ghost" id="btnFillSample" type="button">
+          <span class="icon">S</span> Sample
+        </button>
+        <button class="btn" id="btnReset" type="button">
+          <span class="icon">R</span> Reset
+        </button>
+        <button class="btn primary" id="btnPredict" type="button">
+          <span class="icon">↵</span> Predict
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <!-- Left: Inputs -->
+      <section class="panel" style="position:relative; z-index:1;">
+        <div class="panel-header">
+          <div>
+            <h2>Customer Signals</h2>
+            <p>Adjust engagement, purchase behavior, and support signals. The UI updates the score dynamically.</p>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <form id="form">
+            <div class="field-row">
+              <div class="field">
+                <label for="tenureDays">Tenure (days) <span class="mini">0–2000</span></label>
+                <div class="range-wrap">
+                  <input class="control" id="tenureDays" name="tenureDays" type="range" min="0" max="2000" step="10" value="420" />
+                  <div class="range-pill" id="tenureDaysVal">420</div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="recencyDays">Recency (days since purchase) <span class="mini">0–365</span></label>
+                <div class="range-wrap">
+                  <input class="control" id="recencyDays" name="recencyDays" type="range" min="0" max="365" step="1" value="28" />
+                  <div class="range-pill" id="recencyDaysVal">28</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="emailOpenRate">Email open rate (%) <span class="mini">0–100</span></label>
+                <div class="range-wrap">
+                  <input class="control" id="emailOpenRate" name="emailOpenRate" type="range" min="0" max="100" step="1" value="34" />
+                  <div class="range-pill" id="emailOpenRateVal">34</div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="campaignResponse">Campaign response (%) <span class="mini">0–100</span></label>
+                <div class="range-wrap">
+                  <input class="control" id="campaignResponse" name="campaignResponse" type="range" min="0" max="100" step="1" value="12" />
+                  <div class="range-pill" id="campaignResponseVal">12</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="unsubscribed">Unsubscribed?</label>
+                <select class="control" id="unsubscribed" name="unsubscribed">
+                  <option value="0" selected>No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="preferredChannel">Preferred channel</label>
+                <select class="control" id="preferredChannel" name="preferredChannel">
+                  <option value="Email" selected>Email</option>
+                  <option value="SMS">SMS</option>
+                  <option value="Push">Push</option>
+                  <option value="Social">Social</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="supportIntensity">Support intensity (90d) <span class="mini">0–30</span></label>
+                <div class="range-wrap">
+                  <input class="control" id="supportIntensity" name="supportIntensity" type="range" min="0" max="30" step="1" value="4" />
+                  <div class="range-pill" id="supportIntensityVal">4</div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="satisfaction">Satisfaction (1–5) <span class="mini">1–5</span></label>
+                <div class="range-wrap">
+                  <input class="control" id="satisfaction" name="satisfaction" type="range" min="1" max="5" step="1" value="4" />
+                  <div class="range-pill" id="satisfactionVal">4</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="webEngagement">Web engagement score <span class="mini">0–100</span></label>
+                <div class="range-wrap">
+                  <input class="control" id="webEngagement" name="webEngagement" type="range" min="0" max="100" step="1" value="58" />
+                  <div class="range-pill" id="webEngagementVal">58</div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="couponUsageRate">Coupon usage (%) <span class="mini">0–100</span></label>
+                <div class="range-wrap">
+                  <input class="control" id="couponUsageRate" name="couponUsageRate" type="range" min="0" max="100" step="1" value="24" />
+                  <div class="range-pill" id="couponUsageRateVal">24</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="field">
+              <label for="csvFile">
+                Upload CSV for batch prediction
+                <span class="mini">Optional</span>
+              </label>
+              <input class="control" id="csvFile" name="csvFile" type="file" accept=".csv" style="padding: 9px;" />
+              <div class="small" style="margin-top: 6px;">
+                CSV should have columns: tenureDays, recencyDays, emailOpenRate, campaignResponse, unsubscribed, preferredChannel, supportIntensity, satisfaction, webEngagement, couponUsageRate
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="small">
+              Tip: Press <span class="kbd">Enter</span> to Predict, <span class="kbd">S</span> for Sample, <span class="kbd">R</span> to Reset.
+              This UI uses a browser-based scoring function; connect it to your backend later.
+            </div>
+
+            <div class="form-actions">
+              <button class="btn primary" id="btnPredict2" type="button">
+                <span class="icon">↵</span> Predict churn risk
+              </button>
+              <button class="btn" id="btnProcessCSV" type="button" disabled>
+                <span class="icon">📊</span> Process CSV
+              </button>
+              <button class="btn" id="btnCopyJSON" type="button">
+                <span class="icon">{}</span> Copy JSON
+              </button>
+              <button class="btn" id="btnDownload" type="button">
+                <span class="icon">↓</span> Download report
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right: Results -->
+      <section class="panel" style="position:relative; z-index:1;">
+        <div class="panel-header">
+          <div>
+            <h2>Risk Output</h2>
+            <p>Probability, risk tier, and top drivers (demo explanations).</p>
+          </div>
+          <div class="chip" title="Client-side interactive UI">
+            <span class="dot" style="background: var(--primary); box-shadow: 0 0 0 3px rgba(110,168,255,.16);"></span>
+            <span>UI: <b>Dynamic</b></span>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="cards">
+            <div class="card">
+              <div class="label">Churn probability</div>
+              <div class="value" id="probValue">—</div>
+              <div class="hint">Higher means more likely to churn.</div>
+            </div>
+            <div class="card">
+              <div class="label">Risk tier</div>
+              <div class="value" id="tierValue">—</div>
+              <div class="hint">Tier thresholds can be calibrated to your business.</div>
+            </div>
+
+            <div class="card wide">
+              <div class="label">Risk meter</div>
+              <div style="height:10px"></div>
+              <div class="gauge">
+                <div class="meter" aria-label="Risk meter">
+                  <div class="fill" id="meterFill"></div>
+                </div>
+                <div class="risk-badge" id="riskBadge">
+                  <span class="pill" id="riskPill"></span>
+                  <span id="riskBadgeText">No score yet</span>
+                </div>
+              </div>
+              <div class="hint" id="explainHint">Run prediction to see drivers.</div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card wide" style="grid-column: span 6;">
+              <div class="label">Top drivers</div>
+              <div style="height:10px"></div>
+              <ul class="list" id="driversList"></ul>
+              <div class="hint">These are heuristic "explanations" for the demo score.</div>
+            </div>
+
+            <div class="card wide" style="grid-column: span 6;">
+              <div class="label">Input summary</div>
+              <div style="height:10px"></div>
+              <ul class="list" id="summaryList"></ul>
+              <div class="hint">Useful for logging and audit trails.</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="small">
+            To connect to a real model: replace <span class="kbd">scoreDemo()</span> with a <span class="kbd">fetch('/predict')</span> call to your API and set UI from the response.
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <div class="msg" id="toastMsg">Copied</div>
+    <button class="btn" type="button" id="toastClose"><span class="icon">×</span> Close</button>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const inputs = [
+      ["tenureDays", "tenureDaysVal"],
+      ["recencyDays", "recencyDaysVal"],
+      ["emailOpenRate", "emailOpenRateVal"],
+      ["campaignResponse", "campaignResponseVal"],
+      ["supportIntensity", "supportIntensityVal"],
+      ["satisfaction", "satisfactionVal"],
+      ["webEngagement", "webEngagementVal"],
+      ["couponUsageRate", "couponUsageRateVal"],
+    ];
+
+    function clamp(x, a, b){ return Math.min(b, Math.max(a, x)); }
+    function sigmoid(z){ return 1 / (1 + Math.exp(-z)); }
+    function pct(x){ return (x*100).toFixed(1) + "%"; }
+
+    function getPayload(){
+      return {
+        tenureDays: +$("tenureDays").value,
+        recencyDays: +$("recencyDays").value,
+        emailOpenRate: +$("emailOpenRate").value,
+        campaignResponse: +$("campaignResponse").value,
+        unsubscribed: +$("unsubscribed").value,
+        preferredChannel: $("preferredChannel").value,
+        supportIntensity: +$("supportIntensity").value,
+        satisfaction: +$("satisfaction").value,
+        webEngagement: +$("webEngagement").value,
+        couponUsageRate: +$("couponUsageRate").value
+      };
+    }
+
+    // Demo model: a simple logistic scoring heuristic
+    // Replace with real API response later.
+    function scoreDemo(p){
+      // Normalize (roughly)
+      const nTenure = clamp(p.tenureDays / 2000, 0, 1);
+      const nRecency = clamp(p.recencyDays / 365, 0, 1);
+      const nOpen = clamp(p.emailOpenRate / 100, 0, 1);
+      const nResp = clamp(p.campaignResponse / 100, 0, 1);
+      const nSupport = clamp(p.supportIntensity / 30, 0, 1);
+      const nSat = clamp((p.satisfaction - 1) / 4, 0, 1);
+      const nWeb = clamp(p.webEngagement / 100, 0, 1);
+      const nCoupon = clamp(p.couponUsageRate / 100, 0, 1);
+
+      // Coeffs tuned for UI demo (not trained)
+      let z = -0.8;
+      z +=  1.9 * nRecency;          // more time since purchase => higher churn
+      z +=  1.2 * (1 - nOpen);       // low opens => higher churn
+      z +=  0.9 * (1 - nResp);       // low response => higher churn
+      z +=  1.0 * nSupport;          // more support issues => higher churn
+      z +=  0.8 * (1 - nSat);        // low satisfaction => higher churn
+      z +=  0.9 * (1 - nWeb);        // low web engagement => higher churn
+      z +=  0.35 * (1 - nTenure);    // newer customers => slightly higher churn
+      z +=  0.25 * (1 - nCoupon);    // no coupon usage => slightly higher churn
+
+      if (p.unsubscribed === 1) z += 1.1;
+
+      // Small channel effect (purely for demo)
+      if (p.preferredChannel === "Social") z += 0.20;
+      if (p.preferredChannel === "Push") z -= 0.10;
+      if (p.preferredChannel === "SMS") z -= 0.05;
+
+      const prob = sigmoid(z);
+
+      const tier =
+        prob < 0.30 ? "Low" :
+        prob < 0.65 ? "Medium" : "High";
+
+      return { prob, tier };
+    }
+
+    function tierColor(tier){
+      if (tier === "Low") return { c: "var(--good)", glow: "rgba(34,197,94,.18)" };
+      if (tier === "Medium") return { c: "var(--warn)", glow: "rgba(245,158,11,.18)" };
+      return { c: "var(--bad)", glow: "rgba(239,68,68,.18)" };
+    }
+
+    function setMeter(prob, tier){
+      $("meterFill").style.width = (prob * 100).toFixed(1) + "%";
+      $("probValue").textContent = pct(prob);
+      $("tierValue").textContent = tier;
+
+      const { c, glow } = tierColor(tier);
+      $("riskPill").style.background = c;
+      $("riskPill").style.boxShadow = `0 0 0 3px ${glow}`;
+      $("riskBadgeText").textContent = `${tier} risk`;
+      $("riskBadge").style.borderColor = "rgba(255,255,255,.14)";
+    }
+
+    function makeDrivers(p){
+      const drivers = [];
+
+      // Heuristic explanation list (not SHAP)
+      if (p.unsubscribed === 1) drivers.push(["Unsubscribed", "Strong churn signal"]);
+      if (p.recencyDays > 90) drivers.push(["High recency", `${p.recencyDays} days since purchase`]);
+      if (p.emailOpenRate < 20) drivers.push(["Low email opens", `${p.emailOpenRate}% open rate`]);
+      if (p.campaignResponse < 10) drivers.push(["Low campaign response", `${p.campaignResponse}% response`]);
+      if (p.supportIntensity >= 8) drivers.push(["Support load", `Intensity ${p.supportIntensity} (90d)`]);
+      if (p.satisfaction <= 2) drivers.push(["Low satisfaction", `${p.satisfaction}/5 score`]);
+      if (p.webEngagement < 35) drivers.push(["Low web engagement", `${p.webEngagement}/100`]);
+      if (p.tenureDays < 90) drivers.push(["New customer", `${p.tenureDays} days tenure`]);
+
+      if (drivers.length === 0){
+        drivers.push(["Healthy signals", "No strong churn drivers detected"]);
+      }
+
+      return drivers.slice(0, 6);
+    }
+
+    function setList(el, items){
+      el.innerHTML = "";
+      for (const [k,v] of items){
+        const li = document.createElement("li");
+        li.className = "li";
+        li.innerHTML = `<div class="k">${k}</div><div class="v">${v}</div>`;
+        el.appendChild(li);
+      }
+    }
+
+    function renderSummary(p){
+      const items = [
+        ["tenureDays", String(p.tenureDays)],
+        ["recencyDays", String(p.recencyDays)],
+        ["emailOpenRate", String(p.emailOpenRate)],
+        ["campaignResponse", String(p.campaignResponse)],
+        ["unsubscribed", p.unsubscribed === 1 ? "Yes" : "No"],
+        ["preferredChannel", p.preferredChannel],
+        ["supportIntensity", String(p.supportIntensity)],
+        ["satisfaction", String(p.satisfaction)],
+        ["webEngagement", String(p.webEngagement)],
+        ["couponUsageRate", String(p.couponUsageRate)]
+      ];
+      setList($("summaryList"), items);
+    }
+
+    function showToast(message){
+      $("toastMsg").textContent = message;
+      $("toast").classList.add("show");
+      window.clearTimeout(showToast._t);
+      showToast._t = window.setTimeout(() => $("toast").classList.remove("show"), 2400);
+    }
+
+    function predictAndRender(){
+      const payload = getPayload();
+      const { prob, tier } = scoreDemo(payload);
+
+      setMeter(prob, tier);
+      renderSummary(payload);
+
+      const drivers = makeDrivers(payload);
+      setList($("driversList"), drivers);
+
+      $("explainHint").textContent =
+        tier === "Low" ? "Signals look healthy. Consider nurture campaigns, not heavy discounts." :
+        tier === "Medium" ? "Consider targeted offers, win-back messaging, and support follow-up." :
+        "High risk. Consider immediate retention outreach and service recovery.";
+    }
+
+    function resetForm(){
+      $("tenureDays").value = 420;
+      $("recencyDays").value = 28;
+      $("emailOpenRate").value = 34;
+      $("campaignResponse").value = 12;
+      $("unsubscribed").value = "0";
+      $("preferredChannel").value = "Email";
+      $("supportIntensity").value = 4;
+      $("satisfaction").value = 4;
+      $("webEngagement").value = 58;
+      $("couponUsageRate").value = 24;
+      syncRangeLabels();
+      // Clear output
+      $("probValue").textContent = "—";
+      $("tierValue").textContent = "—";
+      $("meterFill").style.width = "0%";
+      $("riskBadgeText").textContent = "No score yet";
+      $("riskPill").style.background = "var(--good)";
+      $("riskPill").style.boxShadow = "0 0 0 3px rgba(34,197,94,.16)";
+      $("driversList").innerHTML = "";
+      $("summaryList").innerHTML = "";
+      $("explainHint").textContent = "Run prediction to see drivers.";
+    }
+
+    function fillSample(){
+      const samples = [
+        { tenureDays: 30, recencyDays: 140, emailOpenRate: 9, campaignResponse: 3, unsubscribed: "1", preferredChannel:"Social", supportIntensity: 12, satisfaction: 2, webEngagement: 18, couponUsageRate: 2 },
+        { tenureDays: 820, recencyDays: 18, emailOpenRate: 52, campaignResponse: 22, unsubscribed: "0", preferredChannel:"Email", supportIntensity: 2, satisfaction: 5, webEngagement: 76, couponUsageRate: 35 },
+        { tenureDays: 180, recencyDays: 70, emailOpenRate: 21, campaignResponse: 8, unsubscribed: "0", preferredChannel:"Push", supportIntensity: 6, satisfaction: 3, webEngagement: 42, couponUsageRate: 12 }
+      ];
+      const s = samples[Math.floor(Math.random()*samples.length)];
+      $("tenureDays").value = s.tenureDays;
+      $("recencyDays").value = s.recencyDays;
+      $("emailOpenRate").value = s.emailOpenRate;
+      $("campaignResponse").value = s.campaignResponse;
+      $("unsubscribed").value = s.unsubscribed;
+      $("preferredChannel").value = s.preferredChannel;
+      $("supportIntensity").value = s.supportIntensity;
+      $("satisfaction").value = s.satisfaction;
+      $("webEngagement").value = s.webEngagement;
+      $("couponUsageRate").value = s.couponUsageRate;
+      syncRangeLabels();
+      predictAndRender();
+      showToast("Loaded a sample customer profile.");
+    }
+
+    function syncRangeLabels(){
+      for (const [id, out] of inputs){
+        $(out).textContent = $(id).value;
+      }
+    }
+
+    async function copyJSON(){
+      const payload = getPayload();
+      const text = JSON.stringify(payload, null, 2);
+      try{
+        await navigator.clipboard.writeText(text);
+        showToast("Copied input JSON to clipboard.");
+      }catch(e){
+        // Fallback
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Copied input JSON (fallback).");
+      }
+    }
+
+    function downloadReport(){
+      const p = getPayload();
+      const s = scoreDemo(p);
+      const report = {
+        generatedAt: new Date().toISOString(),
+        inputs: p,
+        output: {
+          churnProbability: +s.prob.toFixed(4),
+          riskTier: s.tier
+        },
+        note: "This report uses a browser-side demo scoring function. Replace with your trained model output for production."
+      };
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "churn_prediction_report.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded report JSON.");
+    }
+
+    // Live updates when sliders change (dynamic UI)
+    function wireLive(){
+      for (const [id] of inputs){
+        $(id).addEventListener("input", () => {
+          syncRangeLabels();
+          // Soft-live update (without spamming: only update when already scored)
+          if ($("probValue").textContent !== "—") predictAndRender();
+        });
+      }
+      $("unsubscribed").addEventListener("change", () => {
+        if ($("probValue").textContent !== "—") predictAndRender();
+      });
+      $("preferredChannel").addEventListener("change", () => {
+        if ($("probValue").textContent !== "—") predictAndRender();
+      });
+    }
+
+    // CSV Processing
+    let csvData = null;
+    
+    $("csvFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) {
+        $("btnProcessCSV").disabled = true;
+        csvData = null;
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          csvData = parseCSV(event.target.result);
+          $("btnProcessCSV").disabled = false;
+          showToast(`CSV loaded: ${csvData.length} rows ready for processing.`);
+        } catch (err) {
+          showToast(`Error parsing CSV: ${err.message}`);
+          $("btnProcessCSV").disabled = true;
+          csvData = null;
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    function parseCSV(text) {
+      const lines = text.trim().split('\n');
+      if (lines.length < 2) throw new Error("CSV must have header and at least one data row");
+      
+      const headers = lines[0].split(',').map(h => h.trim());
+      const rows = [];
+      
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map(v => v.trim());
+        const row = {};
+        headers.forEach((h, idx) => {
+          row[h] = values[idx];
+        });
+        rows.push(row);
+      }
+      
+      return rows;
+    }
+
+    function processCSV() {
+      if (!csvData || csvData.length === 0) {
+        showToast("No CSV data loaded.");
+        return;
+      }
+
+      const results = csvData.map((row, idx) => {
+        const payload = {
+          tenureDays: +row.tenureDays || 0,
+          recencyDays: +row.recencyDays || 0,
+          emailOpenRate: +row.emailOpenRate || 0,
+          campaignResponse: +row.campaignResponse || 0,
+          unsubscribed: +row.unsubscribed || 0,
+          preferredChannel: row.preferredChannel || "Email",
+          supportIntensity: +row.supportIntensity || 0,
+          satisfaction: +row.satisfaction || 3,
+          webEngagement: +row.webEngagement || 0,
+          couponUsageRate: +row.couponUsageRate || 0
+        };
+        
+        const score = scoreDemo(payload);
+        return {
+          rowNumber: idx + 1,
+          ...payload,
+          churnProbability: score.prob.toFixed(4),
+          riskTier: score.tier
+        };
+      });
+
+      downloadCSVResults(results);
+      showToast(`Processed ${results.length} rows. Results downloaded.`);
+    }
+
+    function downloadCSVResults(results) {
+      const headers = Object.keys(results[0]);
+      let csv = headers.join(',') + '\n';
+      
+      results.forEach(row => {
+        csv += headers.map(h => row[h]).join(',') + '\n';
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'churn_predictions_' + new Date().toISOString().slice(0,10) + '.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Buttons
+    $("btnPredict").addEventListener("click", predictAndRender);
+    $("btnPredict2").addEventListener("click", predictAndRender);
+    $("btnReset").addEventListener("click", () => { resetForm(); showToast("Reset to defaults."); });
+    $("btnFillSample").addEventListener("click", fillSample);
+    $("btnCopyJSON").addEventListener("click", copyJSON);
+    $("btnDownload").addEventListener("click", downloadReport);
+    $("btnProcessCSV").addEventListener("click", processCSV);
+    $("toastClose").addEventListener("click", () => $("toast").classList.remove("show"));
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Enter"){ e.preventDefault(); predictAndRender(); }
+      if (e.key.toLowerCase() === "r"){ resetForm(); showToast("Reset to defaults."); }
+      if (e.key.toLowerCase() === "s"){ fillSample(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c"){
+        // Only if focused on body (avoid breaking normal copy)
+        if (document.activeElement === document.body){
+          copyJSON();
+        }
+      }
+    });
+
+    // Init
+    syncRangeLabels();
+    wireLive();
+    resetForm();
+  </script>
+</body>
+</html>

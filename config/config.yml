@@ -1,0 +1,38 @@
+# Data Configuration
+data:
+  raw_path: "data/raw"
+  processed_path: "data/processed"
+  filename: "customer_churn.csv"  # Your actual CSV file name
+
+# Feature Configuration
+features:
+  target: "churn"  # Your target column name
+  categorical_columns:
+    - "gender"
+    - "contract_type"
+    - "internet_service_type"
+  numerical_columns:
+    - "age"
+    - "monthly_charges"
+    - "total_charges"
+    - "tenure"
+
+# Model Configuration
+model:
+  type: "random_forest"
+  test_size: 0.2
+  random_state: 42
+  hyperparameters:
+    n_estimators: 100
+    max_depth: 10
+
+# Training Configuration
+training:
+  cross_validation: 5
+  save_model: true
+  model_path: "models/saved_models/churn_model.joblib"
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  log_file: "logs/app.log"

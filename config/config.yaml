@@ -1,0 +1,55 @@
+# Customer Churn Prediction Configuration
+
+# Logging Configuration
+logging:
+  log_file: logs/app.log
+  level: INFO
+
+# Data Configuration
+data:
+  raw_path: data/raw
+  processed_path: data/processed
+  filename: customer_churn.csv
+
+# Feature Configuration
+features:
+  categorical_columns:
+    - gender
+    - contract_type
+    - internet_service_type
+  numerical_columns:
+    - age
+    - monthly_charges
+    - total_charges
+    - tenure
+  target: churn
+
+# Model Configuration
+model:
+  type: random_forest
+  test_size: 0.2
+  random_state: 42
+  hyperparameters:
+    n_estimators: 100
+    max_depth: 10
+    min_samples_split: 5
+    random_state: 42
+
+# Training Configuration
+training:
+  save_model: true
+  model_output_path: models/saved_models/churn_model.joblib
+  evaluation_metrics:
+    - accuracy
+    - precision
+    - recall
+    - f1_score
+    - roc_auc
+
+# Preprocessing Configuration
+preprocessing:
+  handle_missing_values: true
+  missing_strategy: mean
+  remove_duplicates: true
+  remove_outliers: false
+  outlier_threshold: 3.0
