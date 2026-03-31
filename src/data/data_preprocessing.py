@@ -18,11 +18,11 @@ class DataPreprocessor:
             if df[col].isnull().sum() > 0:
                 if df[col].dtype in ["float64", "int64"]:
                     if strategy == "mean":
-                        df[col].fillna(df[col].mean(), inplace=True)
+                        df[col] = df[col].fillna(df[col].mean())
                     elif strategy == "median":
-                        df[col].fillna(df[col].median(), inplace=True)
+                        df[col] = df[col].fillna(df[col].median())
                 else:
-                    df[col].fillna(df[col].mode()[0], inplace=True)
+                    df[col] = df[col].fillna(df[col].mode()[0])
         
         return df
     
